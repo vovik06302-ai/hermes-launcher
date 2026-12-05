@@ -42,6 +42,7 @@ const files = [
   'renderer/modules/config-form.js',
   'renderer/modules/sessions.js',
   'renderer/modules/providers-panel.js',
+  'renderer/modules/github-workspace.js',
   'renderer/modules/github-panel.js',
   'renderer/modules/terminal.js',
   'renderer/renderer.js',

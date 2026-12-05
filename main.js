@@ -19,7 +19,7 @@ const { createSessionServices } = require('./lib/session-services');
 const { migratePortableData } = require('./lib/data-migration');
 const { createUpdater } = require('./lib/updater');
 const { registerSharedHandlers } = require('./lib/shared-handlers');
-const github = require('./lib/github');
+const { createGitHubService } = require('./lib/github');
 let win;
 let tray = null;
 const userDataDir = app.getPath('userData');
@@ -27,6 +27,7 @@ const logger = createLogger(userDataDir);
 migratePortableData(userDataDir, logger);
 const store = createConfigStore(userDataDir);
 const apiKeys = createApiKeyStore(userDataDir);
+const github = createGitHubService({ apiKeys });
 const processStateFile = path.join(userDataDir, '.hermes-state.json');
 const processManager = createProcessManager(processStateFile);
 const publishConfig = {

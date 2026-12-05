@@ -471,3 +471,44 @@ test('syncContext пропускает повторную запись при н
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('GitHub-сервис валидирует пути и ветки и изолирует локальные файловые операции', async () => {
+  const { createGitHubService, validateRelPath, validateBranchName, repoName, parseRepoSlugFromRemote } = require('../lib/github');
+  assert.equal(validateRelPath('src/app/index.js'), 'src/app/index.js');
+  assert.throws(() => validateRelPath('../secret.txt'));
+  assert.throws(() => validateRelPath('.git/config'));
+  assert.equal(validateBranchName('feat/new-ui'), 'feat/new-ui');
+  assert.throws(() => validateBranchName('bad..branch'));
+  assert.equal(repoName('owner/repo-name'), 'owner/repo-name');
+  assert.throws(() => repoName('invalid-repo'));
+  assert.equal(parseRepoSlugFromRemote('https://github.com/octocat/hello-world.git'), 'octocat/hello-world');
+
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hermes-gh-local-'));
+  try {
+    const gh = createGitHubService();
+    await gh.writeLocalFile({ folder: dir, filePath: 'src/hello.txt', content: 'Привет, GitHub!' });
+    const pngBytes = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x00, 0x01, 0x02]);
+    await gh.writeLocalFile({ folder: dir, filePath: 'assets/logo.png', contentBase64: pngBytes.toString('base64') });
+
+    const tree = await gh.getTree({ mode: 'local', folder: dir });
+    assert.ok(tree.items.some(i => i.path === 'src/hello.txt' && i.type === 'blob'));
+    assert.ok(tree.items.some(i => i.path === 'assets/logo.png' && i.type === 'blob'));
+
+    const textFile = await gh.readFile({ mode: 'local', folder: dir, filePath: 'src/hello.txt' });
+    assert.equal(textFile.binary, false);
+    assert.equal(textFile.content, 'Привет, GitHub!');
+
+    const binFile = await gh.readFile({ mode: 'local', folder: dir, filePath: 'assets/logo.png' });
+    assert.equal(binFile.binary, true);
+    assert.equal(binFile.base64, pngBytes.toString('base64'));
+
+    await assert.rejects(gh.writeLocalFile({ folder: dir, filePath: '../escape.txt', content: 'x' }));
+    await assert.rejects(gh.deleteLocalFile({ folder: dir, filePath: '.git/HEAD' }));
+
+    await gh.deleteLocalFile({ folder: dir, filePath: 'src/hello.txt' });
+    assert.equal(fs.existsSync(path.join(dir, 'src', 'hello.txt')), false);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+

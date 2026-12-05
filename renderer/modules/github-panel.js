@@ -11,14 +11,35 @@
     const status = el('githubAccountStatus');
     const login = el('githubLoginBtn');
     const logout = el('githubLogoutBtn');
+    const clearToken = el('githubClearTokenBtn');
+
     if (status) status.textContent = result.message || (result.authenticated ? 'GitHub подключён.' : 'GitHub не подключён.');
-    if (login) login.hidden = Boolean(result.authenticated);
+    if (login) login.hidden = Boolean(result.authenticated && result.method === 'gh');
     if (logout) logout.hidden = !result.authenticated;
-    for (const id of ['githubListBtn', 'githubCloneBtn', 'githubPullBtn', 'githubPushBtn']) {
+    if (clearToken) clearToken.hidden = !result.hasPat;
+
+    for (const id of ['githubListBtn', 'githubCloneBtn', 'githubOpenWorkspaceBtn']) {
       const button = el(id);
       if (button) button.disabled = !result.authenticated;
     }
     return result;
+  }
+
+  async function saveToken() {
+    const input = el('githubTokenInput');
+    const token = input?.value?.trim() || '';
+    if (!token) throw new Error('Введите персональный токен доступа (PAT).');
+    const result = await root.HermesUI.call('githubSaveToken', token);
+    if (input) input.value = '';
+    await refreshAuthStatus();
+    if (root.HermesUI.notify) root.HermesUI.notify.log(result.message);
+    await refreshGitHubRepos();
+  }
+
+  async function clearToken() {
+    await root.HermesUI.call('githubClearToken');
+    await refreshAuthStatus();
+    if (root.HermesUI.notify) root.HermesUI.notify.log('Токен GitHub удалён.');
   }
 
   async function login() {
@@ -36,7 +57,7 @@
 
   async function refreshGitHubRepos() {
     const auth = await refreshAuthStatus();
-    if (!auth.authenticated) throw new Error('Сначала войдите в GitHub.');
+    if (!auth.authenticated) throw new Error('Сначала подключите GitHub (сохраните PAT или войдите через gh).');
     const result = await root.HermesUI.call('githubList');
     const picker = el('githubRepoPicker');
     if (picker) {
@@ -52,7 +73,7 @@
     const projectPath = el('projectPath')?.value.trim() || '';
     const result = await root.HermesUI.call('githubStatus', projectPath);
     if (el('githubStatus')) {
-      el('githubStatus').textContent = `${result.remote || 'origin не настроен'} · ${result.changes && result.changes.length ? `изменений: ${result.changes.length}` : 'изменений нет'}`;
+      el('githubStatus').textContent = `${result.remote || 'origin не настроен'} · ${result.branch || ''} · ${result.changes && result.changes.length ? `изменений: ${result.changes.length}` : 'изменений нет'}`;
     }
   }
 
@@ -66,7 +87,8 @@
     const parent = chooseResult.path;
     if (!parent) return;
 
-    const result = await root.HermesUI.call('githubClone', repo.trim(), parent);
+    const branch = el('githubBranchPicker')?.value || '';
+    const result = await root.HermesUI.call('githubClone', repo.trim(), parent, branch);
     if (el('projectPath')) el('projectPath').value = result.path;
     const state = root.HermesUI.state || {};
     if (state.cfg) state.cfg.projectFolder = result.path;
@@ -74,6 +96,9 @@
 
     if (el('githubStatus')) el('githubStatus').textContent = `Репозиторий загружен: ${result.path}`;
     if (root.HermesUI.notify) root.HermesUI.notify.log(`GitHub: репозиторий загружен в ${result.path}.`);
+    if (root.HermesUI.githubWorkspace) {
+      await root.HermesUI.githubWorkspace.openFromPanel({ mode: 'local', repo: repo.trim(), branch, folder: result.path });
+    }
   }
 
   async function pull() {
@@ -92,13 +117,29 @@
     if (message === null) return;
 
     const projectPath = el('projectPath')?.value.trim() || '';
-    const result = await root.HermesUI.call('githubPush', projectPath, message);
+    const branch = el('githubBranchPicker')?.value || '';
+    const result = await root.HermesUI.call('githubPush', projectPath, message, branch ? { branch } : {});
     if (el('githubStatus')) el('githubStatus').textContent = 'Изменения отправлены на GitHub.';
     if (root.HermesUI.notify) root.HermesUI.notify.log(`GitHub push: ${result.output}`);
     await refreshGitHubStatus();
   }
 
   function init() {
+    if (root.HermesUI.githubWorkspace) {
+      root.HermesUI.githubWorkspace.init();
+    }
+
+    el('githubSaveTokenBtn')?.addEventListener('click', () => {
+      saveToken().catch(e => {
+        if (root.HermesUI.notify) root.HermesUI.notify.log(e.message, true);
+        if (el('githubAccountStatus')) el('githubAccountStatus').textContent = e.message;
+      });
+    });
+
+    el('githubClearTokenBtn')?.addEventListener('click', () => {
+      clearToken().catch(e => root.HermesUI.notify?.log(e.message, true));
+    });
+
     el('githubLoginBtn')?.addEventListener('click', () => {
       login().catch(e => {
         if (root.HermesUI.notify) root.HermesUI.notify.log(e.message, true);
@@ -125,6 +166,48 @@
       });
     });
 
+    el('githubRepoPicker')?.addEventListener('change', event => {
+      const repo = event.target.value;
+      if (repo && root.HermesUI.githubWorkspace) {
+        root.HermesUI.githubWorkspace.setRepoContext(repo);
+      }
+    });
+
+    el('githubBranchPicker')?.addEventListener('change', event => {
+      const branch = event.target.value;
+      if (branch && root.HermesUI.githubWorkspace) {
+        root.HermesUI.githubWorkspace.switchToBranch(branch).catch(e => root.HermesUI.notify?.log(e.message, true));
+      }
+    });
+
+    el('githubNewBranchBtn')?.addEventListener('click', () => {
+      if (root.HermesUI.githubWorkspace) {
+        root.HermesUI.githubWorkspace.createNewBranch().catch(e => root.HermesUI.notify?.log(e.message, true));
+      }
+    });
+
+    el('githubOpenWorkspaceBtn')?.addEventListener('click', () => {
+      const repo = el('githubRepoPicker')?.value || '';
+      const branch = el('githubBranchPicker')?.value || '';
+      const folder = el('projectPath')?.value?.trim() || '';
+      const mode = repo ? 'remote' : 'local';
+      if (root.HermesUI.githubWorkspace) {
+        root.HermesUI.githubWorkspace.openFromPanel({ mode, repo, branch, folder })
+          .catch(e => root.HermesUI.notify?.log(e.message, true));
+      }
+    });
+
+    el('githubCreatePrBtn')?.addEventListener('click', () => {
+      const repo = el('githubRepoPicker')?.value || '';
+      const branch = el('githubBranchPicker')?.value || '';
+      const folder = el('projectPath')?.value?.trim() || '';
+      if (root.HermesUI.githubWorkspace) {
+        root.HermesUI.githubWorkspace.openFromPanel({ mode: repo ? 'remote' : 'local', repo, branch, folder })
+          .then(() => root.HermesUI.githubWorkspace.openPrForm())
+          .catch(e => root.HermesUI.notify?.log(e.message, true));
+      }
+    });
+
     el('githubCloneBtn')?.addEventListener('click', () => {
       clone().catch(e => {
         if (root.HermesUI.notify) root.HermesUI.notify.log(e.message, true);
@@ -148,6 +231,8 @@
     refreshGitHubRepos,
     refreshGitHubStatus,
     refreshAuthStatus,
+    saveToken,
+    clearToken,
     login,
     logout,
     clone,

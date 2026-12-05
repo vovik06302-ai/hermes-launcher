@@ -218,21 +218,39 @@
             <div class="details-content">
               <section class="github-panel" aria-labelledby="githubTitle">
                 <div class="row"><h2 id="githubTitle">GitHub</h2></div>
+                <div class="field">
+                  <label for="githubTokenInput">Токен доступа (PAT)</label>
+                  <input id="githubTokenInput" type="password" autocomplete="off" placeholder="ghp_… или github_pat_…">
+                  <div class="row btn-group">
+                    <button id="githubSaveTokenBtn" type="button" class="primary">Сохранить токен</button>
+                    <button id="githubClearTokenBtn" type="button" class="danger" hidden>Удалить токен</button>
+                  </div>
+                </div>
                 <div class="row btn-group">
-                  <button id="githubLoginBtn" type="button" class="primary">Войти через GitHub</button>
-                  <button id="githubAuthCheckBtn" type="button">Проверить подключение</button>
+                  <button id="githubLoginBtn" type="button">Войти через gh CLI</button>
+                  <button id="githubAuthCheckBtn" type="button">Проверить</button>
                   <button id="githubLogoutBtn" type="button" class="danger" hidden>Выйти</button>
                 </div>
                 <span id="githubAccountStatus" class="hint" role="status">Проверка авторизации GitHub…</span>
                 <div class="row btn-group">
                   <button id="githubListBtn" type="button">Мои репозитории</button>
-                  <button id="githubCloneBtn" type="button">Загрузить</button>
-                  <button id="githubPullBtn" type="button">Получить</button>
-                  <button id="githubPushBtn" type="button" class="primary">Отправить</button>
+                  <button id="githubOpenWorkspaceBtn" type="button" class="primary">Открыть редактор</button>
                 </div>
                 <select id="githubRepoPicker" aria-label="Репозиторий GitHub">
                   <option value="">Выберите репозиторий…</option>
                 </select>
+                <div class="row gh-branch-row">
+                  <select id="githubBranchPicker" aria-label="Ветка GitHub">
+                    <option value="">Ветка…</option>
+                  </select>
+                  <button id="githubNewBranchBtn" type="button" title="Создать новую ветку">+ Ветка</button>
+                </div>
+                <div class="row btn-group">
+                  <button id="githubCloneBtn" type="button">Скачать</button>
+                  <button id="githubPullBtn" type="button">Получить</button>
+                  <button id="githubPushBtn" type="button" class="primary">Отправить</button>
+                  <button id="githubCreatePrBtn" type="button">PR</button>
+                </div>
                 <span id="githubStatus" class="hint" role="status">Управление репозиториями и синхронизация.</span>
               </section>
             </div>
@@ -356,30 +374,141 @@
 
       <!-- RIGHT MAIN WORKSPACE -->
       <section id="workspace" class="workspace-panel">
-        
-        <!-- Terminal Header & Tabs -->
-        <div class="workspace-terminal-header">
-          <div class="row terminal-top-row">
-            <h2>Терминал</h2>
-            <div class="btn-group">
-              <button id="clearTermBtn" type="button" title="Очистить экран терминала">Очистить</button>
-              <button id="interruptTermBtn" type="button" title="Отправить сигнал прерывания (Ctrl+C)">Прервать (Ctrl+C)</button>
-              <button id="copyOutputBtn" type="button" title="Скопировать выделенный текст или весь вывод терминала">Копировать</button>
-              <button id="newTerminalBtn" type="button">Новая вкладка</button>
-              <button id="exportLogsBtn" type="button">Экспорт лога</button>
+
+        <div class="workspace-mode-bar" role="tablist" aria-label="Режим рабочей области">
+          <button type="button" id="modeTerminalBtn" class="workspace-mode-tab" role="tab" aria-selected="true">Терминал</button>
+          <button type="button" id="modeGithubBtn" class="workspace-mode-tab" role="tab" aria-selected="false">GitHub Редактор <span id="ghChangesBadge" class="gh-badge" hidden>0</span></button>
+        </div>
+
+        <div id="terminalWorkspaceView" class="workspace-view">
+          <!-- Terminal Header & Tabs -->
+          <div class="workspace-terminal-header">
+            <div class="row terminal-top-row">
+              <h2>Терминал</h2>
+              <div class="btn-group">
+                <button id="clearTermBtn" type="button" title="Очистить экран терминала">Очистить</button>
+                <button id="interruptTermBtn" type="button" title="Отправить сигнал прерывания (Ctrl+C)">Прервать (Ctrl+C)</button>
+                <button id="copyOutputBtn" type="button" title="Скопировать выделенный текст или весь вывод терминала">Копировать</button>
+                <button id="newTerminalBtn" type="button">Новая вкладка</button>
+                <button id="exportLogsBtn" type="button">Экспорт лога</button>
+              </div>
+            </div>
+            <div id="terminalTabs" class="terminal-tabs" role="tablist"></div>
+          </div>
+
+          <!-- Progress Panel -->
+          <div id="progressPanel" class="progress-panel" role="status">
+            <strong id="progressTitle">Готово к запуску</strong>
+            <span id="progressDetail">Выберите проект и модель, затем запустите сессию в терминале Hermes.</span>
+          </div>
+
+          <!-- Interactive Terminal Container -->
+          <div id="terminal" class="terminal-box"></div>
+        </div>
+
+        <div id="githubWorkspaceView" class="workspace-view github-workspace" hidden>
+          <div class="gh-toolbar">
+            <div class="row gh-toolbar-left">
+              <div class="btn-group" role="group" aria-label="Источник файлов">
+                <button type="button" id="ghModeRemoteBtn" class="gh-source-btn" aria-pressed="true">GitHub API</button>
+                <button type="button" id="ghModeLocalBtn" class="gh-source-btn" aria-pressed="false">Локальная папка</button>
+              </div>
+              <strong id="ghActiveRepoLabel" class="gh-repo-label">Репозиторий не выбран</strong>
+            </div>
+            <div class="row gh-toolbar-right">
+              <select id="ghWorkspaceBranch" aria-label="Текущая ветка">
+                <option value="">Ветка…</option>
+              </select>
+              <button type="button" id="ghWorkspaceNewBranchBtn">+ Ветка</button>
+              <button type="button" id="ghRefreshTreeBtn">Обновить</button>
+              <button type="button" id="ghNewFileBtn">+ Файл</button>
+              <button type="button" id="ghUploadFileBtn">Загрузить с диска</button>
+              <input type="file" id="ghFileUploadInput" multiple hidden>
             </div>
           </div>
-          <div id="terminalTabs" class="terminal-tabs" role="tablist"></div>
-        </div>
 
-        <!-- Progress Panel -->
-        <div id="progressPanel" class="progress-panel" role="status">
-          <strong id="progressTitle">Готово к запуску</strong>
-          <span id="progressDetail">Выберите проект и модель, затем запустите сессию в терминале Hermes.</span>
-        </div>
+          <div class="gh-split">
+            <div class="gh-tree-pane">
+              <input id="ghFileSearch" type="search" placeholder="Поиск файла в репозитории…" aria-label="Поиск файла в репозитории">
+              <div id="ghFileTree" class="gh-file-tree" role="tree" aria-label="Файлы репозитория"></div>
+            </div>
 
-        <!-- Interactive Terminal Container -->
-        <div id="terminal" class="terminal-box"></div>
+            <div class="gh-editor-pane">
+              <div class="gh-editor-header">
+                <div class="gh-file-title-wrap">
+                  <span id="ghCurrentFilePath" class="gh-current-path">Файл не выбран</span>
+                  <span id="ghFileDirtyBadge" class="gh-dirty-badge" hidden>Изменён</span>
+                </div>
+                <div class="btn-group">
+                  <button type="button" id="ghSaveFileBtn" class="primary" disabled>Сохранить файл</button>
+                  <button type="button" id="ghReplaceCurrentBtn" disabled>Заменить с диска</button>
+                  <input type="file" id="ghReplaceFileInput" hidden>
+                  <button type="button" id="ghDeleteFileBtn" class="danger" disabled>Удалить</button>
+                </div>
+              </div>
+
+              <div id="ghEditorEmpty" class="gh-editor-empty">
+                Выберите репозиторий и откройте файл слева, создайте новый файл или загрузите файлы с компьютера для обновления и замены.
+              </div>
+
+              <textarea id="ghFileEditor" class="gh-code-editor" spellcheck="false" aria-label="Редактор файла" hidden></textarea>
+
+              <div id="ghBinaryPreview" class="gh-binary-preview" hidden>
+                <div id="ghBinaryMeta" class="hint"></div>
+                <img id="ghBinaryImage" class="gh-binary-image" alt="Предпросмотр изображения" hidden>
+                <div class="row">
+                  <button type="button" id="ghBinaryReplaceBtn" class="primary">Заменить этот файл с диска</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="gh-changes-pane">
+            <div class="gh-changes-header">
+              <strong id="ghChangesSummary">Изменения к отправке: 0</strong>
+              <div class="btn-group">
+                <button type="button" id="ghToggleDiffBtn">Скрыть diff</button>
+                <button type="button" id="ghDiscardChangesBtn" class="danger" disabled>Сбросить черновики</button>
+              </div>
+            </div>
+
+            <div id="ghChangesBody" class="gh-changes-body">
+              <div id="ghChangesList" class="gh-changes-list" role="listbox" aria-label="Список изменённых файлов"></div>
+              <pre id="ghDiffPreview" class="gh-diff-preview">Выберите изменённый файл для просмотра различий.</pre>
+            </div>
+
+            <div class="gh-commit-bar">
+              <input id="ghCommitMessage" type="text" placeholder="Сообщение коммита (например: Обновление файлов через Hermes Launcher)">
+              <div class="btn-group">
+                <button type="button" id="ghCommitPushBtn" class="primary">Отправить в ветку</button>
+                <button type="button" id="ghBranchAndPushBtn">В новую ветку</button>
+                <button type="button" id="ghOpenPrDialogBtn">Создать PR</button>
+              </div>
+            </div>
+
+            <div id="ghPrForm" class="gh-pr-form" hidden>
+              <div class="two-col">
+                <div class="field">
+                  <label for="ghPrTitle">Заголовок Pull Request</label>
+                  <input id="ghPrTitle" type="text" placeholder="Краткое описание изменений">
+                </div>
+                <div class="field">
+                  <label for="ghPrBaseBranch">Целевая ветка (base)</label>
+                  <select id="ghPrBaseBranch" aria-label="Целевая ветка Pull Request"></select>
+                </div>
+              </div>
+              <div class="field">
+                <label for="ghPrBody">Описание Pull Request (необязательно)</label>
+                <textarea id="ghPrBody" rows="2" placeholder="Детали изменений…"></textarea>
+              </div>
+              <div class="row">
+                <button type="button" id="ghSubmitPrBtn" class="primary">Создать Pull Request</button>
+                <button type="button" id="ghCancelPrBtn">Отмена</button>
+                <span id="ghPrResult" class="hint" role="status"></span>
+              </div>
+            </div>
+          </div>
+        </div>
 
         <!-- Workspace Status & Metrics Footer Bar -->
         <div class="workspace-footer">
@@ -421,6 +550,7 @@
 <script src="modules/config-form.js"></script>
 <script src="modules/sessions.js"></script>
 <script src="modules/providers-panel.js"></script>
+<script src="modules/github-workspace.js"></script>
 <script src="modules/github-panel.js"></script>
 <script src="modules/terminal.js"></script>
 <script src="renderer.js"></script>

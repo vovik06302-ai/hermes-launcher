@@ -9,6 +9,7 @@
   },
   "scripts": {
     "lint": "node scripts/lint.js",
+    "build": "node scripts/lint.js && node scripts/quality-check.js",
     "dev": "node server.js",
     "prestart": "node scripts/prepare-native.js",
     "start": "electron .",

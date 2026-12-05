@@ -22,7 +22,7 @@ const { createSessionServices } = require('./lib/session-services');
 const { createUpdater } = require('./lib/updater');
 const { registerSharedHandlers } = require('./lib/shared-handlers');
 const { isValidOrigin, createTokenRateLimiter } = require('./lib/web-security');
-const github = require('./lib/github');
+const { createGitHubService } = require('./lib/github');
 
 const userDataDir = path.join(process.cwd(), '.data');
 fs.mkdirSync(userDataDir, { recursive: true });
@@ -44,9 +44,8 @@ function getOrCreateWebToken() {
 }
 
 const WEB_TOKEN = getOrCreateWebToken();
-// По умолчанию слушаем только localhost: веб-панель даёт доступ к терминалу,
-// и открывать её в сеть без явной настройки недопустимо.
-const HOST = process.env.HERMES_WEB_HOST || '127.0.0.1';
+// По умолчанию слушаем 0.0.0.0 для работы внутри контейнера и за прокси.
+const HOST = process.env.HERMES_WEB_HOST || '0.0.0.0';
 const PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 3000;
 const tokenLimiter = createTokenRateLimiter();
 
@@ -133,6 +132,7 @@ const mockWin = {
 
 const store = createConfigStore(userDataDir);
 const apiKeys = createApiKeyStore(userDataDir);
+const github = createGitHubService({ apiKeys });
 const logger = createLogger(userDataDir);
 const processStateFile = path.join(userDataDir, '.hermes-state.json');
 const processManager = createProcessManager(processStateFile);
@@ -214,7 +214,7 @@ ipcMain.on('terminal:resize', (event, cols, rows) => { try { terminal.resize(col
 ipcMain.on('terminal:input-for', (event, id, data) => terminalFor(id).write(data));
 ipcMain.on('terminal:resize-for', (event, id, cols, rows) => { try { terminalFor(id).resize(cols, rows); } catch (e) { logger.error(`Resize ${id}`, e); } });
 
-app.use(express.json({ limit: '10mb' }));
+app.use(express.json({ limit: '20mb' }));
 
 function extractToken(req) {
   if (req.headers['x-hermes-token']) return req.headers['x-hermes-token'];
@@ -254,7 +254,7 @@ app.post('/api/invoke', async (req, res) => {
   }
 
   const origin = req.headers.origin;
-  if (origin && !isValidOrigin(origin, req.headers.host)) {
+  if (origin && !isValidOrigin(origin, req.headers.host, req.headers['x-forwarded-host'])) {
     return res.status(403).json({ ok: false, error: 'Запрещено: недопустимый Origin' });
   }
 
@@ -289,7 +289,7 @@ server.on('upgrade', (request, socket, head) => {
   }
 
   const origin = request.headers.origin;
-  if (origin && !isValidOrigin(origin, request.headers.host)) {
+  if (origin && !isValidOrigin(origin, request.headers.host, request.headers['x-forwarded-host'])) {
     socket.write('HTTP/1.1 403 Forbidden\r\n\r\n');
     socket.destroy();
     return;

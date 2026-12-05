@@ -31,6 +31,7 @@
       ['Проверить окружение', () => { const btn = document.getElementById('diagnosticsBtn'); if (btn) btn.click(); }],
       ['Сохранить настройки', () => { const btn = document.getElementById('saveBtn'); if (btn) btn.click(); }],
       ['Экспортировать лог', () => { const btn = document.getElementById('exportLogsBtn'); if (btn) btn.click(); }],
+      ['GitHub: открыть редактор', () => { const btn = document.getElementById('modeGithubBtn'); if (btn) btn.click(); }],
       ['GitHub: получить изменения', () => { const btn = document.getElementById('githubPullBtn'); if (btn) btn.click(); }],
       ['GitHub: отправить изменения', () => { const btn = document.getElementById('githubPushBtn'); if (btn) btn.click(); }],
       ['Показать очередь параллельных запусков', async () => {
