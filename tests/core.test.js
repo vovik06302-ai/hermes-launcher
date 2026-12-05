@@ -273,6 +273,16 @@ test('конфигурация publish и nsis в package.json корректн�
   assert.ok(pkg.repository?.url?.includes('hermes-launcher'));
 });
 
+test('workflow релиза настроен на сборку Windows-установщика .exe и загрузку в GitHub Release', () => {
+  const root = path.join(__dirname, '..');
+  const workflow = fs.readFileSync(path.join(root, '.github', 'workflows', 'release.yml'), 'utf8');
+  assert.match(workflow, /release:\s*\n\s*types:\s*\[published\]/);
+  assert.match(workflow, /workflow_dispatch:/);
+  assert.match(workflow, /electron-builder --win nsis portable --publish never/);
+  assert.match(workflow, /Get-ChildItem dist -File -Filter '\*Setup\*\.exe'/);
+  assert.match(workflow, /gh release upload \$tag @assets --clobber/);
+});
+
 test('миграция переносит пользовательские данные из portable-директории в userData', () => {
   const { migratePortableData } = require('../lib/data-migration');
   const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hermes-migration-test-'));

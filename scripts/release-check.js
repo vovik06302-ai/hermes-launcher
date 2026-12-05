@@ -39,6 +39,15 @@ if (tagName) {
   }
 }
 
+const lockPath = path.join(root, 'package-lock.json');
+if (fs.existsSync(lockPath)) {
+  const lock = JSON.parse(fs.readFileSync(lockPath, 'utf8'));
+  const lockRootVersion = lock.packages && lock.packages[''] ? lock.packages[''].version : lock.version;
+  if (lock.version !== pkg.version || lockRootVersion !== pkg.version) {
+    throw new Error(`Версия package-lock.json (${lock.version}) не совпадает с package.json (${pkg.version})`);
+  }
+}
+
 const build = pkg.build || {};
 const win = build.win || {};
 if (win.target !== 'nsis') {
