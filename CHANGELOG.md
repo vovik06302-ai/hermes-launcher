@@ -4,6 +4,11 @@ All notable changes to Hermes Launcher will be documented in this file.
 
 ## [Unreleased]
 
+## [1.0.23] - 2026-12-05
+
+### Fixed
+- синхронизирована версия релиза `1.0.23` с тегом `v1.0.23` для корректного прохождения проверки и сборки релиза
+
 ## [1.0.22] - 2026-11-24
 
 ### Changed
