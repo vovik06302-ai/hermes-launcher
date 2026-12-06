@@ -4,6 +4,11 @@ All notable changes to Hermes Launcher will be documented in this file.
 
 ## [Unreleased]
 
+## [1.0.24] - 2026-12-06
+
+### Fixed
+- при запуске с провайдером Ollama в конфигурацию Hermes автоматически записывается адрес локального API, поэтому первая сессия не завершается ошибкой об отсутствующем endpoint
+
 ## [1.0.23] - 2026-12-05
 
 ### Fixed
