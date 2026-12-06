@@ -2,6 +2,11 @@
 
 All notable changes to Hermes Launcher will be documented in this file.
 
+## [1.0.28] - 2026-12-06
+
+### Changed
+- подготовлена новая сборка с `latest.yml`, чтобы установленный лаунчер версии `1.0.27` получил следующее обновление
+
 ## [1.0.27] - 2026-12-06
 
 ### Fixed
