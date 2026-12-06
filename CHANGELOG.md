@@ -2,6 +2,11 @@
 
 All notable changes to Hermes Launcher will be documented in this file.
 
+## [1.0.27] - 2026-12-06
+
+### Fixed
+- в `latest.yml` релиза явно отмечается необходимость прав администратора, чтобы установленный в `Program Files` лаунчер запускал обновление через `elevate.exe`
+
 ## [1.0.26] - 2026-12-06
 
 ### Fixed

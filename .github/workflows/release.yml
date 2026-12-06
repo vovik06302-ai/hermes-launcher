@@ -66,6 +66,14 @@ jobs:
           npx electron-builder --win nsis portable --publish never
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
+          $latestYml = Join-Path (Get-Location) 'dist/latest.yml'
+          if (-not (Test-Path -LiteralPath $latestYml)) { throw 'electron-builder не создал dist/latest.yml' }
+          $manifest = [System.IO.File]::ReadAllText($latestYml)
+          $manifest = [regex]::Replace($manifest, '(?m)^isAdminRightsRequired:\s*(true|false)\s*\r?\n?', '')
+          $manifest = $manifest.TrimEnd() + [Environment]::NewLine + 'isAdminRightsRequired: true' + [Environment]::NewLine
+          [System.IO.File]::WriteAllText($latestYml, $manifest, [System.Text.UTF8Encoding]::new($false))
+          Write-Host 'Marked NSIS update as requiring administrator rights.'
+
           $tag = "${{ github.event.release.tag_name }}"
           if (-not $tag) {
             if ($env:GITHUB_REF_TYPE -eq 'tag') { $tag = $env:GITHUB_REF_NAME }
