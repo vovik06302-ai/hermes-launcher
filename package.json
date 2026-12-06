@@ -1,6 +1,6 @@
 {
   "name": "hermes-launcher",
-  "version": "1.0.24",
+  "version": "1.0.25",
   "description": "GUI-панель запуска для Hermes Agent (по образцу панели OpenCode)",
   "main": "main.js",
   "repository": {

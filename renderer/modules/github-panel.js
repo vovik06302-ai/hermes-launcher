@@ -94,8 +94,12 @@
     if (state.cfg) state.cfg.projectFolder = result.path;
     if (root.HermesUI.configForm) await root.HermesUI.configForm.save();
 
-    if (el('githubStatus')) el('githubStatus').textContent = `Репозиторий загружен: ${result.path}`;
-    if (root.HermesUI.notify) root.HermesUI.notify.log(`GitHub: репозиторий загружен в ${result.path}.`);
+    const sessionActive = ['starting', 'running', 'stopping'].includes(state.processState);
+    const nextStep = sessionActive
+      ? 'Текущая сессия не переключена. Остановите её и нажмите «Запустить», чтобы Hermes открыл проект.'
+      : 'Папка проекта обновлена. Нажмите «Запустить», чтобы Hermes открыл этот проект.';
+    if (el('githubStatus')) el('githubStatus').textContent = `Репозиторий загружен: ${result.path}. ${nextStep}`;
+    if (root.HermesUI.notify) root.HermesUI.notify.log(`GitHub: репозиторий загружен в ${result.path}. ${nextStep}`);
     if (root.HermesUI.githubWorkspace) {
       await root.HermesUI.githubWorkspace.openFromPanel({ mode: 'local', repo: repo.trim(), branch, folder: result.path });
     }
