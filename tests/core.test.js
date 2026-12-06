@@ -264,7 +264,8 @@ test('конфигурация publish и nsis в package.json корректн�
   });
   assert.equal(pkg.build?.artifactName, 'Hermes-Launcher-Setup-${version}.exe');
   assert.equal(pkg.build?.nsis?.oneClick, false);
-  assert.equal(pkg.build?.nsis?.perMachine, false);
+  assert.equal(pkg.build?.nsis?.perMachine, true);
+  assert.equal(pkg.build?.nsis?.allowElevation, true);
   assert.equal(pkg.build?.nsis?.allowToChangeInstallationDirectory, true);
   assert.equal(pkg.build?.nsis?.uninstallDisplayName, 'Hermes Launcher');
   assert.equal(pkg.build?.nsis?.artifactName, 'Hermes-Launcher-Setup-${version}.exe');

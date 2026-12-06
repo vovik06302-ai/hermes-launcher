@@ -2,6 +2,11 @@
 
 All notable changes to Hermes Launcher will be documented in this file.
 
+## [1.0.26] - 2026-12-06
+
+### Fixed
+- автообновление теперь запрашивает права администратора, нужные для замены лаунчера в `Program Files`
+
 ## [1.0.25] - 2026-12-06
 
 ### Changed

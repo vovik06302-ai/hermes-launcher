@@ -1,6 +1,6 @@
 {
   "name": "hermes-launcher",
-  "version": "1.0.25",
+  "version": "1.0.26",
   "description": "GUI-панель запуска для Hermes Agent (по образцу панели OpenCode)",
   "main": "main.js",
   "repository": {
@@ -64,7 +64,8 @@
     },
     "nsis": {
       "oneClick": false,
-      "perMachine": false,
+      "perMachine": true,
+      "allowElevation": true,
       "allowToChangeInstallationDirectory": true,
       "include": "build/installer.nsh",
       "createDesktopShortcut": true,

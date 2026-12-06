@@ -56,8 +56,8 @@ if (win.target !== 'nsis') {
 if (!build.publish || build.publish.provider !== 'github' || build.publish.owner !== 'vovik06302-ai' || build.publish.repo !== 'hermes-launcher') {
   throw new Error('Не настроена конфигурация build.publish для GitHub');
 }
-if (!build.nsis || build.nsis.oneClick !== false || build.nsis.perMachine !== false) {
-  throw new Error('Некорректная конфигурация build.nsis (требуется oneClick: false, perMachine: false)');
+if (!build.nsis || build.nsis.oneClick !== false || build.nsis.perMachine !== true || build.nsis.allowElevation !== true) {
+  throw new Error('Некорректная конфигурация build.nsis (требуется oneClick: false, perMachine: true, allowElevation: true)');
 }
 if (!Array.isArray(build.files) || build.files.length === 0) {
   throw new Error('Не настроен список файлов для сборки Electron');
